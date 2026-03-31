@@ -1,0 +1,39 @@
+# Virtual environment
+bot_venv/
+venv/
+.venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+
+# Environment variables — NEVER commit this
+.env
+
+# Hugging Face model cache
+*.safetensors
+*.bin
+*.pt
+*.pth
+models/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Logs
+*.log
+
+# Distribution / packaging
+dist/
+build/
+*.egg-info/

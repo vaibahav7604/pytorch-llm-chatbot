@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Chatbot</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0f1117;
+      color: #e0e0e0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #app {
+      width: 100%;
+      max-width: 720px;
+      height: 90vh;
+      display: flex;
+      flex-direction: column;
+      background: #1a1d27;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    }
+
+    #header {
+      padding: 16px 24px;
+      background: #12151f;
+      border-bottom: 1px solid #2a2d3a;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    #header .dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: #4ade80;
+    }
+
+    #header h1 { font-size: 16px; font-weight: 600; color: #fff; }
+    #header span { font-size: 12px; color: #666; margin-left: auto; }
+
+    #messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .message {
+      display: flex;
+      flex-direction: column;
+      max-width: 80%;
+    }
+
+    .message.user { align-self: flex-end; align-items: flex-end; }
+    .message.bot  { align-self: flex-start; align-items: flex-start; }
+
+    .bubble {
+      padding: 10px 16px;
+      border-radius: 16px;
+      font-size: 14px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .user .bubble {
+      background: #4f46e5;
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .bot .bubble {
+      background: #252836;
+      color: #e0e0e0;
+      border-bottom-left-radius: 4px;
+    }
+
+    .label {
+      font-size: 11px;
+      color: #555;
+      margin-bottom: 4px;
+      padding: 0 4px;
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 2px; height: 14px;
+      background: #4f46e5;
+      margin-left: 2px;
+      animation: blink 0.7s infinite;
+      vertical-align: middle;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0; }
+    }
+
+    #input-area {
+      padding: 16px 24px;
+      background: #12151f;
+      border-top: 1px solid #2a2d3a;
+      display: flex;
+      gap: 10px;
+    }
+
+    #message-input {
+      flex: 1;
+      background: #252836;
+      border: 1px solid #2a2d3a;
+      border-radius: 8px;
+      padding: 10px 16px;
+      color: #e0e0e0;
+      font-size: 14px;
+      outline: none;
+      resize: none;
+      height: 44px;
+      transition: border-color 0.2s;
+    }
+
+    #message-input:focus { border-color: #4f46e5; }
+
+    #send-btn {
+      background: #4f46e5;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 0 20px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    #send-btn:hover    { background: #4338ca; }
+    #send-btn:disabled { background: #333; cursor: not-allowed; }
+
+    #reset-btn {
+      background: transparent;
+      color: #666;
+      border: 1px solid #2a2d3a;
+      border-radius: 8px;
+      padding: 0 14px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+
+    #reset-btn:hover { color: #e0e0e0; border-color: #555; }
+
+    #messages::-webkit-scrollbar { width: 4px; }
+    #messages::-webkit-scrollbar-track { background: transparent; }
+    #messages::-webkit-scrollbar-thumb { background: #2a2d3a; border-radius: 2px; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div id="header">
+    <div class="dot"></div>
+    <h1>AI Chatbot</h1>
+    <span id="session-label">session: default</span>
+  </div>
+
+  <div id="messages"></div>
+
+  <div id="input-area">
+    <textarea
+      id="message-input"
+      placeholder="Type a message... (Enter to send)"
+      rows="1"
+    ></textarea>
+    <button id="reset-btn">Reset</button>
+    <button id="send-btn">Send</button>
+  </div>
+</div>
+
+<script>
+  const messagesEl  = document.getElementById("messages");
+  const inputEl     = document.getElementById("message-input");
+  const sendBtn     = document.getElementById("send-btn");
+  const resetBtn    = document.getElementById("reset-btn");
+  const sessionLabel = document.getElementById("session-label");
+
+  // Generate a unique session ID for this browser tab
+  const sessionId = "user_" + Math.random().toString(36).slice(2, 9);
+  sessionLabel.textContent = "session: " + sessionId;
+
+  function addMessage(role, text = "") {
+    const wrapper = document.createElement("div");
+    wrapper.className = `message ${role}`;
+
+    const label = document.createElement("div");
+    label.className = "label";
+    label.textContent = role === "user" ? "You" : "Bot";
+
+    const bubble = document.createElement("div");
+    bubble.className = "bubble";
+    bubble.textContent = text;
+
+    wrapper.appendChild(label);
+    wrapper.appendChild(bubble);
+    messagesEl.appendChild(wrapper);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+    return bubble;  // return bubble so we can update it during streaming
+  }
+
+  async function sendMessage() {
+    const text = inputEl.value.trim();
+    if (!text) return;
+
+    // Disable input while generating
+    sendBtn.disabled = true;
+    inputEl.value = "";
+
+    addMessage("user", text);
+
+    // Create bot bubble with blinking cursor
+    const botBubble = addMessage("bot", "");
+    const cursor = document.createElement("span");
+    cursor.className = "cursor";
+    botBubble.appendChild(cursor);
+
+    try {
+      const response = await fetch("/api/v1/chat/stream", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text, session_id: sessionId })
+      });
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let fullText = "";
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop(); // keep incomplete line in buffer
+
+        for (const line of lines) {
+          if (line.startsWith("data:")) {
+            try {
+              const json = JSON.parse(line.slice(5).trim());
+
+              if (json.token && json.token.trim() !== "") {
+                fullText += json.token;
+                botBubble.textContent = fullText;
+                botBubble.appendChild(cursor); // keep cursor at end
+                messagesEl.scrollTop = messagesEl.scrollHeight;
+              }
+            } catch (_) {}
+          }
+        }
+      }
+
+      // Remove cursor when done
+      cursor.remove();
+      botBubble.textContent = fullText;
+
+    } catch (err) {
+      cursor.remove();
+      botBubble.textContent = "Error: could not reach server.";
+      console.error(err);
+    }
+
+    sendBtn.disabled = false;
+    inputEl.focus();
+  }
+
+  // Send on Enter key (Shift+Enter for newline)
+  inputEl.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  });
+
+  sendBtn.addEventListener("click", sendMessage);
+
+  resetBtn.addEventListener("click", async () => {
+    await fetch(`/api/v1/reset?session_id=${sessionId}`, { method: "POST" });
+    messagesEl.innerHTML = "";
+    addMessage("bot", "Conversation reset. Start fresh!");
+  });
+</script>
+</body>
+</html>
